@@ -40,3 +40,4 @@ its SHA-256. Never overwrite or republish an npm version.
 
 - [Homebrew: How to Create and Maintain a Tap](https://docs.brew.sh/How-to-Create-and-Maintain-a-Tap)
 - [Homebrew Formula Cookbook](https://docs.brew.sh/Formula-Cookbook)
+- [OpenAI Codex Homebrew Cask](https://github.com/Homebrew/homebrew-cask/blob/HEAD/Casks/c/codex.rb)
