@@ -15,9 +15,9 @@ class NineRouter < Formula
   end
 
   def install
-    # The published 0.5.40 package predates NINEROUTER_PACKAGE_MANAGER. Patch
-    # only that immutable release to prevent user-home npm self-installation.
-    if version == "0.5.40"
+    # Published releases through 0.5.45 predate NINEROUTER_PACKAGE_MANAGER.
+    # Patch only those immutable releases to prevent user-home npm installs.
+    if version <= Version.new("0.5.45")
       inreplace "cli.js" do |s|
         s.gsub! "try { ensureSqliteRuntime({ silent: true }); } catch {}",
                 "if (process.env.NINEROUTER_PACKAGE_MANAGER !== \"homebrew\") { " \
