@@ -18,7 +18,7 @@ jobs:
         os: [macos-15-intel, macos-14]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Stage Formula in a local tap
         run: |
@@ -26,7 +26,7 @@ jobs:
           tap_dir="$(brew --repository)/Library/Taps/mythic3011/homebrew-9router"
           mkdir -p "$tap_dir/Formula" "$tap_dir/Aliases"
           cp Formula/nine-router.rb "$tap_dir/Formula/nine-router.rb"
-          ln -s ../Formula/nine-router.rb "$tap_dir/Aliases/9router"
+          ln -sfn ../Formula/nine-router.rb "$tap_dir/Aliases/9router"
 
       - name: Audit, install, and test
         run: |
