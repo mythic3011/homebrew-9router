@@ -1,8 +1,8 @@
 class NineRouter < Formula
   desc "Route AI coding tools across providers and models"
   homepage "https://github.com/decolua/9router"
-  url "https://registry.npmjs.org/9router/-/9router-0.5.40.tgz"
-  sha256 "437935e7f7514cdd415a310613eaac7815b29ff9453b31d11e8d319a5126db8d"
+  url "https://registry.npmjs.org/9router/-/9router-0.5.45.tgz"
+  sha256 "e102bd7a2f09861ce2371f2e8eb61c6bf2fa6e3039f2046a9bfd5aec0aacf980"
   license "MIT"
 
   depends_on "node"
