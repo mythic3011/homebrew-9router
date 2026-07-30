@@ -1,0 +1,59 @@
+class NineRouter < Formula
+  desc "Route AI coding tools across providers and models"
+  homepage "https://github.com/decolua/9router"
+  url "https://registry.npmjs.org/9router/-/9router-0.5.40.tgz"
+  sha256 "437935e7f7514cdd415a310613eaac7815b29ff9453b31d11e8d319a5126db8d"
+  license "MIT"
+
+  depends_on "node"
+
+  # 0.5.40 omitted this direct CLI dependency. New releases bundle CLI runtime
+  # dependencies; retain the pinned fallback so this initial Formula is complete.
+  resource "node-machine-id" do
+    url "https://registry.npmjs.org/node-machine-id/-/node-machine-id-1.1.12.tgz"
+    sha256 "a4a345d6193582268871d0ad90862c89857fe58610d9b87d4f6a978ff37452f6"
+  end
+
+  def install
+    # The published 0.5.40 package predates NINEROUTER_PACKAGE_MANAGER. Patch
+    # only that immutable release to prevent user-home npm self-installation.
+    if version == "0.5.40"
+      inreplace "cli.js" do |s|
+        s.gsub! "try { ensureSqliteRuntime({ silent: true }); } catch {}",
+                "if (process.env.NINEROUTER_PACKAGE_MANAGER !== \"homebrew\") { " \
+                "try { ensureSqliteRuntime({ silent: true }); } catch {} }"
+        s.gsub! "try { ensureTrayRuntime({ silent: true }); } catch {}",
+                "if (process.env.NINEROUTER_PACKAGE_MANAGER !== \"homebrew\") { " \
+                "try { ensureTrayRuntime({ silent: true }); } catch {} }"
+        s.gsub! "const INSTALL_CMD_LATEST = `npm i -g ${APP_NAME}@latest --prefer-online`;",
+                "const INSTALL_CMD_LATEST = " \
+                "process.env.NINEROUTER_PACKAGE_MANAGER === \"homebrew\" ? " \
+                "\"brew update && brew upgrade 9router\" : " \
+                "`npm i -g ${APP_NAME}@latest --prefer-online`;"
+      end
+
+      inreplace "hooks/sqliteRuntime.js" do |s|
+        s.gsub! "const runtimeNm = getRuntimeNodeModules();",
+                "const runtimeNm = process.env.NINEROUTER_PACKAGE_MANAGER === \"homebrew\" " \
+                "? null : getRuntimeNodeModules();"
+      end
+    end
+
+    libexec.install Dir["*"]
+
+    node_machine_id = libexec/"node_modules/node-machine-id"
+    unless node_machine_id.exist?
+      resource("node-machine-id").stage do
+        node_machine_id.install Dir["*"]
+      end
+    end
+
+    (bin/"9router").write_env_script libexec/"cli.js",
+      PATH:                       formula_opt_bin("node"),
+      NINEROUTER_PACKAGE_MANAGER: "homebrew"
+  end
+
+  test do
+    assert_match version.to_s, shell_output("#{bin}/9router --version")
+  end
+end

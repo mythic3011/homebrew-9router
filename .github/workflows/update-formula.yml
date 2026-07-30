@@ -1,0 +1,84 @@
+name: Update 9Router Formula
+
+on:
+  repository_dispatch:
+    types: [npm-release]
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-9router-formula
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Read npm release metadata
+        id: npm
+        run: |
+          echo "version=$(npm view 9router version)" >> "$GITHUB_OUTPUT"
+          echo "tarball=$(npm view 9router dist.tarball)" >> "$GITHUB_OUTPUT"
+
+      - name: Read Formula version
+        id: formula
+        run: |
+          version="$(ruby -ne 'puts $1 if %r{9router-([^\"]+)\.tgz}.match($_)' Formula/nine-router.rb)"
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Stop when the Formula already matches npm
+        if: steps.npm.outputs.version == steps.formula.outputs.version
+        run: echo "Formula already packages 9router ${{ steps.npm.outputs.version }}."
+
+      - name: Download and verify the new npm artifact
+        if: steps.npm.outputs.version != steps.formula.outputs.version
+        id: artifact
+        run: |
+          curl --fail --location --silent --show-error --output package.tgz "${{ steps.npm.outputs.tarball }}"
+          tar -tzf package.tgz | grep -qx 'package/node_modules/node-machine-id/package.json'
+          echo "sha256=$(shasum -a 256 package.tgz | awk '{print $1}')" >> "$GITHUB_OUTPUT"
+
+      - name: Update Formula source and checksum
+        if: steps.npm.outputs.version != steps.formula.outputs.version
+        run: node scripts/update-formula.mjs "${{ steps.npm.outputs.version }}" "${{ steps.artifact.outputs.sha256 }}"
+
+      - name: Run Formula checks
+        if: steps.npm.outputs.version != steps.formula.outputs.version
+        run: |
+          brew tap-new --no-git mythic3011/9router
+          tap_dir="$(brew --repository)/Library/Taps/mythic3011/homebrew-9router"
+          mkdir -p "$tap_dir/Formula" "$tap_dir/Aliases"
+          cp Formula/nine-router.rb "$tap_dir/Formula/nine-router.rb"
+          ln -s ../Formula/nine-router.rb "$tap_dir/Aliases/9router"
+          brew audit --strict --new --formula mythic3011/9router/nine-router
+          brew install --build-from-source mythic3011/9router/nine-router
+          brew test mythic3011/9router/nine-router
+
+      - name: Open update pull request
+        if: steps.npm.outputs.version != steps.formula.outputs.version
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ github.token }}
+          branch: automation/update-9router-${{ steps.npm.outputs.version }}
+          delete-branch: true
+          commit-message: "chore: update 9router to ${{ steps.npm.outputs.version }}"
+          title: "chore: update 9router to ${{ steps.npm.outputs.version }}"
+          body: |
+            Automated update from the published npm tarball.
+
+            - npm version: `${{ steps.npm.outputs.version }}`
+            - SHA-256: `${{ steps.artifact.outputs.sha256 }}`
+            - validation: Formula CI runs audit, source install, and `brew test` on Intel and Apple Silicon macOS.
+          labels: automated

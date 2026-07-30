@@ -1,0 +1,34 @@
+name: Test Formula
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-13, macos-14]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stage Formula in a local tap
+        run: |
+          brew tap-new --no-git mythic3011/9router
+          tap_dir="$(brew --repository)/Library/Taps/mythic3011/homebrew-9router"
+          mkdir -p "$tap_dir/Formula" "$tap_dir/Aliases"
+          cp Formula/nine-router.rb "$tap_dir/Formula/nine-router.rb"
+          ln -s ../Formula/nine-router.rb "$tap_dir/Aliases/9router"
+
+      - name: Audit, install, and test
+        run: |
+          brew audit --strict --new --formula mythic3011/9router/nine-router
+          brew install --build-from-source mythic3011/9router/nine-router
+          brew test mythic3011/9router/nine-router
+          9router --version
