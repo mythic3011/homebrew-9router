@@ -47,7 +47,20 @@ jobs:
         id: artifact
         run: |
           curl --fail --location --silent --show-error --output package.tgz "${{ steps.npm.outputs.tarball }}"
-          tar -tzf package.tgz | grep -qx 'package/node_modules/node-machine-id/package.json'
+          tar -xOf package.tgz package/package.json > packed-package.json
+          node - <<'NODE'
+          const { execFileSync } = require("node:child_process");
+          const fs = require("node:fs");
+
+          const packageJson = JSON.parse(fs.readFileSync("packed-package.json", "utf8"));
+          const bundled = packageJson.bundleDependencies ?? [];
+          const entries = new Set(execFileSync("tar", ["-tzf", "package.tgz"], { encoding: "utf8" }).trim().split("\n"));
+          const missing = bundled.filter((dependency) => !entries.has(`package/node_modules/${dependency}/package.json`));
+
+          if (missing.length > 0) {
+            throw new Error(`npm tarball is missing bundled dependencies: ${missing.join(", ")}`);
+          }
+          NODE
           echo "sha256=$(shasum -a 256 package.tgz | awk '{print $1}')" >> "$GITHUB_OUTPUT"
 
       - name: Update Formula source and checksum
