@@ -49,7 +49,7 @@ class NineRouter < Formula
     end
 
     (bin/"9router").write_env_script libexec/"cli.js",
-      PATH:                       formula_opt_bin("node"),
+      PATH:                       "#{formula_opt_bin("node")}:$PATH",
       NINEROUTER_PACKAGE_MANAGER: "homebrew"
   end
 
@@ -57,6 +57,13 @@ class NineRouter < Formula
     ENV["HOME"] = testpath
     assert_match version.to_s, shell_output("#{bin}/9router --version")
     assert_match "Usage: 9router", shell_output("#{bin}/9router --help")
+
+    port = free_port
+    spawn bin/"9router", "--no-browser", "--host", "127.0.0.1",
+                         "--port", port.to_s, "--skip-update"
+    shell_output("curl --silent --output /dev/null --retry 5 --retry-connrefused " \
+                 "http://127.0.0.1:#{port}/")
+
     refute_path_exists testpath/".9router/runtime"
   end
 end
