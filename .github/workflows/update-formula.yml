@@ -57,20 +57,7 @@ jobs:
           package_url="https://registry.npmjs.org/9router/-/9router-$NPM_VERSION.tgz"
           curl --fail --location --silent --show-error --output "$package_tgz" "$package_url"
           tar -xOf "$package_tgz" package/package.json > "$packed_package_json"
-          node - "$package_tgz" "$packed_package_json" <<'NODE'
-          const { execFileSync } = require("node:child_process");
-          const fs = require("node:fs");
-
-          const [tarball, manifest] = process.argv.slice(2);
-          const packageJson = JSON.parse(fs.readFileSync(manifest, "utf8"));
-          const bundled = packageJson.bundleDependencies ?? [];
-          const entries = new Set(execFileSync("tar", ["-tzf", tarball], { encoding: "utf8" }).trim().split("\n"));
-          const missing = bundled.filter((dependency) => !entries.has(`package/node_modules/${dependency}/package.json`));
-
-          if (missing.length > 0) {
-            throw new Error(`npm tarball is missing bundled dependencies: ${missing.join(", ")}`);
-          }
-          NODE
+          node scripts/verify-npm-artifact.mjs "$package_tgz" "$packed_package_json"
           echo "sha256=$(shasum -a 256 "$package_tgz" | awk '{print $1}')" >> "$GITHUB_OUTPUT"
 
       - name: Update Formula source and checksum

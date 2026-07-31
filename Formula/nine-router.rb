@@ -56,6 +56,7 @@ class NineRouter < Formula
   test do
     ENV["HOME"] = testpath
     assert_match version.to_s, shell_output("#{bin}/9router --version")
+    assert_match "Usage: 9router", shell_output("#{bin}/9router --help")
     refute_path_exists testpath/".9router/runtime"
   end
 end

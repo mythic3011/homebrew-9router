@@ -12,6 +12,7 @@ Formula/nine-router.rb
 .github/workflows/test-formula.yml
 .github/workflows/update-formula.yml
 scripts/update-formula.mjs
+scripts/verify-npm-artifact.mjs
 ```
 
 Homebrew Formula classes are Ruby constants, so the canonical Formula is
