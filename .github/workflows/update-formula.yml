@@ -57,7 +57,8 @@ jobs:
           package_url="https://registry.npmjs.org/9router/-/9router-$NPM_VERSION.tgz"
           curl --fail --location --silent --show-error --output "$package_tgz" "$package_url"
           tar -xOf "$package_tgz" package/package.json > "$packed_package_json"
-          node scripts/verify-npm-artifact.mjs "$package_tgz" "$packed_package_json"
+          node scripts/verify-npm-artifact.mjs \
+            "$package_tgz" "$packed_package_json" "$NPM_VERSION"
           echo "sha256=$(shasum -a 256 "$package_tgz" | awk '{print $1}')" >> "$GITHUB_OUTPUT"
 
       - name: Update Formula source and checksum
@@ -87,8 +88,8 @@ jobs:
           branch: automation/update-9router-${{ steps.npm.outputs.version }}
           delete-branch: true
           add-paths: Formula/nine-router.rb
-          commit-message: "chore: update 9router to ${{ steps.npm.outputs.version }}"
-          title: "chore: update 9router to ${{ steps.npm.outputs.version }}"
+          commit-message: "chore(formula): update 9router to ${{ steps.npm.outputs.version }}"
+          title: "chore(formula): update 9router to ${{ steps.npm.outputs.version }}"
           body: |
             Automated update from the published npm tarball.
 

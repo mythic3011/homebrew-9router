@@ -23,9 +23,24 @@ brew tap decolua/9router
 brew install 9router
 ```
 
+After the tap is promoted, users manage the installation with:
+
+```bash
+brew update
+brew upgrade 9router
+brew info 9router
+brew uninstall 9router
+```
+
 The Formula injects `NINEROUTER_PACKAGE_MANAGER=homebrew`. 9Router uses this
 mode to avoid runtime npm installation and `~/.9router/runtime` dependency
 resolution. The Formula therefore owns the executable dependency graph.
+
+Homebrew mode currently disables the system tray icon because
+`systray2@2.1.4` ships an unsigned x86_64-only helper. `--tray` remains a
+headless server mode, but it does not load the helper or inspect a user-owned
+runtime directory. Tray support can return when signed ARM64 and x86_64
+artifacts, or a native universal helper, are available.
 
 ## Maintainers
 

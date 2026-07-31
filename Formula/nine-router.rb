@@ -30,12 +30,34 @@ class NineRouter < Formula
                 "process.env.NINEROUTER_PACKAGE_MANAGER === \"homebrew\" ? " \
                 "\"brew update && brew upgrade 9router\" : " \
                 "`npm i -g ${APP_NAME}@latest --prefer-online`;"
+        s.gsub! "  -t, --tray          Run in system tray mode (background)",
+                "  -t, --tray          Run without the TUI (tray unavailable in Homebrew)"
+        s.gsub! "  const initTrayIcon = () => {",
+                "  const initTrayIcon = () => { " \
+                "if (process.env.NINEROUTER_PACKAGE_MANAGER === \"homebrew\") return null;"
+        s.gsub! "      console.log(\"\\n💡 Router is now running in system tray. Close this terminal if you want.\");",
+                "      console.log(process.env.NINEROUTER_PACKAGE_MANAGER === \"homebrew\" ? " \
+                "\"\\n💡 Router is running without a terminal interface.\" : " \
+                "\"\\n💡 Router is now running in system tray. Close this terminal if you want.\");"
+        s.gsub! "      console.log(\"   Right-click tray icon to open dashboard or quit.\\n\");",
+                "      console.log(process.env.NINEROUTER_PACKAGE_MANAGER === \"homebrew\" ? " \
+                "\"   Homebrew installations do not enable the unsigned x86-only tray helper.\\n\" : " \
+                "\"   Right-click tray icon to open dashboard or quit.\\n\");"
       end
 
       inreplace "hooks/sqliteRuntime.js" do |s|
         s.gsub! "const runtimeNm = getRuntimeNodeModules();",
                 "const runtimeNm = process.env.NINEROUTER_PACKAGE_MANAGER === \"homebrew\" " \
                 "? null : getRuntimeNodeModules();"
+      end
+
+      inreplace "src/cli/tray/tray.js" do |s|
+        s.gsub! "function initTray(options) {",
+                "function initTray(options) { " \
+                "if (process.env.NINEROUTER_PACKAGE_MANAGER === \"homebrew\") return null;"
+        s.gsub! "function resolveSystray() {",
+                "function resolveSystray() { " \
+                "if (process.env.NINEROUTER_PACKAGE_MANAGER === \"homebrew\") return null;"
       end
     end
 
@@ -57,6 +79,24 @@ class NineRouter < Formula
     ENV["HOME"] = testpath
     assert_match version.to_s, shell_output("#{bin}/9router --version")
     assert_match "Usage: 9router", shell_output("#{bin}/9router --help")
+    assert_match "tray unavailable in Homebrew", shell_output("#{bin}/9router --help")
+
+    external_runtime = testpath/"external-runtime"
+    fake_systray = external_runtime/"runtime/node_modules/systray2"
+    fake_systray.mkpath
+    marker = testpath/"user-runtime-loaded"
+    (fake_systray/"index.js").write <<~JS
+      require("node:fs").writeFileSync(#{marker.to_s.dump}, "loaded");
+      module.exports = { default: class FakeTray {} };
+    JS
+    tray_script = libexec/"src/cli/tray/tray.js"
+    tray_result = shell_output(
+      "DATA_DIR=#{external_runtime} #{Formula["node"].opt_bin}/node -e " \
+      "'const tray = require(process.argv[1]); " \
+      "console.log(tray.initTray({ port: 1 }) === null);' #{tray_script}"
+    )
+    assert_equal "true", tray_result.strip
+    refute_path_exists marker
 
     port = free_port
     spawn bin/"9router", "--no-browser", "--host", "127.0.0.1",

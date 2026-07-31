@@ -4,10 +4,12 @@ import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
-const [tarballArgument, manifestArgument] = process.argv.slice(2);
+const [tarballArgument, manifestArgument, expectedVersion] = process.argv.slice(2);
 
-if (!tarballArgument || !manifestArgument) {
-  throw new Error("Usage: verify-npm-artifact.mjs <package.tgz> <package.json>");
+if (!tarballArgument || !manifestArgument || !expectedVersion) {
+  throw new Error(
+    "Usage: verify-npm-artifact.mjs <package.tgz> <package.json> <expected-version>"
+  );
 }
 
 const tarball = resolve(tarballArgument);
@@ -22,6 +24,16 @@ if (!Array.isArray(bundled)) {
 
 if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(packageJson.version ?? "")) {
   throw new Error(`Invalid package version: ${packageJson.version}`);
+}
+
+if (packageJson.name !== "9router") {
+  throw new Error(`Unexpected package name: ${packageJson.name}`);
+}
+
+if (packageJson.version !== expectedVersion) {
+  throw new Error(
+    `Unexpected package version: expected ${expectedVersion}, received ${packageJson.version}`
+  );
 }
 
 const entries = new Set(
